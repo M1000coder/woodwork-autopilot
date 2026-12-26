@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Woodwork Autopilot — automate repetitive work, keep humans in charge</title>
+<meta name="description" content="Automate the repetitive paperwork around carpenters, joiners and woodworkers — 10 human-in-the-loop agents, honest ROI maths, exportable plans. Local, no account.">
+<style>
+:root{--c:#b45309;--bg:#0b1220;--card:#141e33;--ink:#e8eefc;--mut:#9fb0d0;--line:#263453}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:28px 18px 10px;max-width:1080px;margin:auto}h1{margin:0 0 6px;font-size:clamp(26px,5vw,42px)}
+h1 span{color:var(--c)}.sub{color:var(--mut);max-width:760px;line-height:1.5}
+main{max-width:1080px;margin:auto;padding:14px 18px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.agent{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#0f1830;text-align:left;color:var(--ink);width:100%}
+.agent:hover,.agent.sel{border-color:var(--c);outline:2px solid var(--c)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--c);color:#111;font-weight:700}
+.badge.r3{background:#f87171}.badge.r2{background:#fbbf24}.badge.r1{background:#4ade80}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f1830;color:var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.big{font-size:30px;font-weight:800;color:var(--c)}ol li{margin:6px 0;line-height:1.45}
+button.act{background:var(--c);border:0;padding:11px 16px;border-radius:11px;font-weight:700;cursor:pointer;margin:4px 4px 0 0}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:11px;cursor:pointer;margin:4px 4px 0 0}
+.warn{border-left:4px solid #f87171;padding-left:12px;color:#fecaca;line-height:1.5}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+</style></head><body>
+<header><h1>Woodwork <span>Autopilot</span></h1><p class="sub">Automate the repetitive paperwork around carpenters, joiners and woodworkers — 10 human-in-the-loop agents, honest ROI maths, exportable plans. Local, no account. Pick a repetitive task, see the honest maths, and export a human-in-the-loop automation plan. This planner runs locally: no account, no upload, and it never connects to or controls real systems.</p></header>
+<main>
+<section class="card"><h2>1 · Choose an agent</h2>
+<label for="q">Search agents</label><input id="q" type="search" placeholder="e.g. invoice, schedule, report">
+<div class="grid" id="agents" style="margin-top:12px"></div></section>
+<div class="cols">
+<section class="card"><h2>2 · Your numbers</h2>
+<label for="hours">Hours per week on this task</label><input id="hours" type="number" min="0" step="0.5" value="6">
+<label for="rate">Loaded hourly cost (€/$/£)</label><input id="rate" type="number" min="0" step="1" value="30">
+<label for="auto">Share an agent could draft or prepare (%)</label><input id="auto" type="range" min="0" max="95" value="60">
+<label for="setup">One-off setup hours</label><input id="setup" type="number" min="0" step="1" value="8">
+<label for="tool">Monthly tool cost</label><input id="tool" type="number" min="0" step="1" value="0">
+<label for="conf">How reliable is the input data?</label>
+<select id="conf"><option value="0.6">Messy / inconsistent</option><option value="0.85" selected>Mostly clean</option><option value="0.97">Clean and structured</option></select>
+</section>
+<section class="card"><h2>3 · Honest result</h2><div id="result" aria-live="polite"></div>
+<button class="act" id="copyBtn">Copy plan</button>
+<button class="ghost" id="jsonBtn">Export JSON</button>
+<button class="ghost" id="mdBtn">Export Markdown</button>
+<label for="importFile">Import a saved plan (JSON)</label><input id="importFile" type="file" accept="application/json">
+</section></div>
+<section class="card"><h2>Workflow blueprint</h2><ol id="steps"></ol></section>
+<section class="card"><h2>Guardrails — non-negotiable</h2>
+<p class="warn">Machine guarding and final quality judgement stay with the craftsperson.</p>
+<ul>
+<li><strong>Human gate:</strong> anything sent, paid, filed, booked or safety-related needs a named human approver until error rates are measured.</li>
+<li><strong>Consent &amp; privacy:</strong> only automate data you have the right to process; keep personal data local or in approved systems.</li>
+<li><strong>Audit &amp; override:</strong> log inputs, drafts, approvals and outcomes; keep a one-click stop and a manual fallback.</li>
+<li><strong>No silent replacement:</strong> redeploy saved hours to judgement, craft, care and customers — tell the team what changes and why.</li>
+</ul></section>
+</main>
+<script>
+const AGENTS=[{"name": "Cut-list generation", "role": "Prepares cut-list generation for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 2, "gate": "Named human approves before sending/filing."}, {"name": "Board optimisation layouts", "role": "Prepares board optimisation layouts for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Quote drafting", "role": "Prepares quote drafting for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 2, "gate": "Named human approves before sending/filing."}, {"name": "Finish quantity estimates", "role": "Prepares finish quantity estimates for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Order tracking", "role": "Prepares order tracking for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Workshop job scheduling", "role": "Prepares workshop job scheduling for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Customer update drafts", "role": "Prepares customer update drafts for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Stock level alerts", "role": "Prepares stock level alerts for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Delivery note generation", "role": "Prepares delivery note generation for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}, {"name": "Invoice reminders", "role": "Prepares invoice reminders for carpenters, joiners and woodworkers, drafting first and flagging exceptions instead of guessing.", "input": "the source documents and details for this job", "output": "a checked draft ready for human approval", "risk": 1, "gate": "Routine cases may run with audit sampling and instant stop."}];
+/*ENGINE_START*/
+function calculate(o){
+  const hours=Math.max(0,+o.hours||0), rate=Math.max(0,+o.rate||0);
+  const auto=Math.min(95,Math.max(0,+o.auto||0))/100, conf=Math.min(1,Math.max(0,+o.conf||0));
+  const setup=Math.max(0,+o.setup||0), tool=Math.max(0,+o.tool||0);
+  const savedWeek=hours*auto*conf;
+  const savedYear=savedWeek*48;
+  const grossYear=savedYear*rate;
+  const netYear=grossYear-tool*12-setup*rate;
+  const weeklyNet=savedWeek*rate-tool*12/52;
+  const paybackWeeks=weeklyNet>0?Math.ceil((setup*rate)/weeklyNet):null;
+  return {savedWeek,savedYear,grossYear,netYear,paybackWeeks,effectiveShare:auto*conf};
+}
+function recommend(risk,conf){
+  if(risk>=3) return {mode:"Human-led assist",gate:"Qualified human decides and signs off every time. Agent only gathers, drafts and checks."};
+  if(risk===2||conf<0.75) return {mode:"Copilot with approval",gate:"Agent drafts; a named human approves before anything leaves the building."};
+  return {mode:"Auto with audit",gate:"Agent may run routine cases; humans sample outputs, review logs weekly and can stop it instantly."};
+}
+function blueprint(agent,rec){
+  return [
+    "Trigger: new "+agent.input+" arrives (form, inbox, spreadsheet or system event).",
+    "Collect: agent gathers only the fields needed and flags anything missing or inconsistent.",
+    "Draft: agent prepares "+agent.output+" using your templates and rules — no invented facts, sources cited.",
+    "Check: validation rules, duplicate detection and a confidence score; low confidence routes to a human.",
+    "Human gate: "+rec.gate,
+    "Execute: approved output is sent/filed/booked through your existing tools; nothing bypasses your systems of record.",
+    "Log & learn: store input, draft, approver and outcome; review errors weekly and tighten rules before widening scope."
+  ];
+}
+/*ENGINE_END*/
+let sel=AGENTS[0];
+const $=id=>document.getElementById(id);
+function riskLabel(r){return r===3?"High risk":r===2?"Medium risk":"Low risk"}
+function renderAgents(){
+  const q=$("q").value.toLowerCase();
+  $("agents").innerHTML=AGENTS.filter(a=>a.name.toLowerCase().includes(q)).map(a=>
+   `<button class="agent ${a===sel?'sel':''}" data-name="${a.name}"><span class="badge r${a.risk}">${riskLabel(a.risk)}</span><h3>${a.name}</h3><p>${a.role}</p></button>`).join("");
+  document.querySelectorAll(".agent").forEach(b=>b.onclick=()=>{sel=AGENTS.find(a=>a.name===b.dataset.name);render();});
+}
+function inputs(){return{hours:$("hours").value,rate:$("rate").value,auto:$("auto").value,setup:$("setup").value,tool:$("tool").value,conf:$("conf").value}}
+function plan(){
+  const i=inputs(),c=calculate(i),rec=recommend(sel.risk,+i.conf);
+  return {agent:sel,inputs:i,result:c,recommendation:rec,steps:blueprint(sel,rec)};
+}
+function render(){
+  renderAgents();
+  const p=plan(),c=p.result;
+  $("result").innerHTML=`<p><strong>${sel.name}</strong> · ${p.recommendation.mode}</p>
+  <p class="big">${c.savedWeek.toFixed(1)} h/week</p>
+  <p>≈ ${Math.round(c.savedYear)} h/year · net value ≈ ${Math.round(c.netYear).toLocaleString()} /year after setup and tool costs.</p>
+  <p>${c.paybackWeeks?("Setup pays back in about "+c.paybackWeeks+" week(s)."):"No payback at these numbers — reduce setup, pick a bigger task, or keep it manual."}</p>
+  <p>Effective automation after data quality: ${Math.round(c.effectiveShare*100)}%. Estimates only — measure for two weeks before scaling.</p>`;
+  $("steps").innerHTML=p.steps.map(s=>`<li>${s}</li>`).join("");
+  try{localStorage.setItem("woodwork-autopilot",JSON.stringify({sel:sel.name,inputs:inputs()}))}catch(e){}
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$("copyBtn").onclick=async()=>{const p=plan();await navigator.clipboard.writeText(p.agent.name+"\n"+p.steps.join("\n"));$("copyBtn").textContent="Copied ✓";setTimeout(()=>$("copyBtn").textContent="Copy plan",1500)};
+$("jsonBtn").onclick=()=>download("woodwork-autopilot-plan.json",JSON.stringify(plan(),null,2),"application/json");
+$("mdBtn").onclick=()=>{const p=plan();download("woodwork-autopilot-plan.md","# "+p.agent.name+"\n\nMode: "+p.recommendation.mode+"\nSaved: "+p.result.savedWeek.toFixed(1)+" h/week\n\n"+p.steps.map((s,i)=>(i+1)+". "+s).join("\n"),"text/markdown")};
+$("importFile").onchange=async e=>{try{const p=JSON.parse(await e.target.files[0].text());
+  const a=AGENTS.find(x=>x.name===(p.agent&&p.agent.name));if(a)sel=a;
+  if(p.inputs)for(const k of["hours","rate","auto","setup","tool","conf"])if(p.inputs[k]!=null)$(k).value=p.inputs[k];
+  render();}catch(err){alert("Could not import that plan file.")}};
+["q","hours","rate","auto","setup","tool","conf"].forEach(id=>$(id).addEventListener("input",render));
+try{const s=JSON.parse(localStorage.getItem("woodwork-autopilot")||"null");
+  if(s){const a=AGENTS.find(x=>x.name===s.sel);if(a)sel=a;
+  if(s.inputs)for(const k of["hours","rate","auto","setup","tool","conf"])if(s.inputs[k]!=null)$(k).value=s.inputs[k];}}catch(e){}
+render();
+</script></body></html>

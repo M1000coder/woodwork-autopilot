@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.join(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const agents=JSON.parse(fs.readFileSync(path.join(root,'agents.json'),'utf8'));
+assert.strictEqual(agents.length,10,'10 agents');
+assert.strictEqual(new Set(agents.map(a=>a.name)).size,10,'unique agents');
+agents.forEach(a=>{assert(a.risk>=1&&a.risk<=3);assert(a.role&&a.input&&a.output&&a.gate)});
+const engine=html.split('/*ENGINE_START*/')[1].split('/*ENGINE_END*/')[0];
+eval(engine);
+const c=calculate({hours:10,rate:30,auto:60,setup:8,tool:0,conf:0.85});
+assert(Math.abs(c.savedWeek-5.1)<1e-9,'savedWeek '+c.savedWeek);
+assert(c.netYear>0&&c.paybackWeeks>=1);
+assert.strictEqual(calculate({hours:0,rate:30,auto:60,setup:8,tool:0,conf:1}).paybackWeeks,null);
+assert.strictEqual(recommend(3,0.97).mode,'Human-led assist');
+assert.strictEqual(recommend(1,0.97).mode,'Auto with audit');
+assert.strictEqual(recommend(1,0.6).mode,'Copilot with approval');
+assert.strictEqual(blueprint(agents[0],recommend(agents[0].risk,0.85)).length,7);
+['q','agents','hours','rate','auto','setup','tool','conf','result','steps','copyBtn','jsonBtn','mdBtn','importFile']
+ .forEach(id=>assert(html.includes('id="'+id+'"'),'id '+id));
+assert(!/https?:\/\//.test(html),'no external references');
+const readme=fs.readFileSync(path.join(root,'README.md'),'utf8');
+assert(!/copyright|\bMIT\b/i.test(readme),'no licence mention in README');
+assert(fs.readFileSync(path.join(root,'LICENSE'),'utf8').includes('Copyright (c) 2026 M1000coder'));
+console.log('woodwork-autopilot tests OK');
